@@ -1,0 +1,100 @@
+-- Student Course & Fee Management System
+
+-- 1. Create Tables
+CREATE TABLE Students (
+    student_id INT PRIMARY KEY,
+    name VARCHAR(100) NOT NULL,
+    email VARCHAR(100) UNIQUE,
+    enrollment_year INT
+);
+
+CREATE TABLE Courses (
+    course_id INT PRIMARY KEY,
+    course_name VARCHAR(100) NOT NULL,
+    department VARCHAR(50),
+    fee DECIMAL(10, 2)
+);
+
+CREATE TABLE Enrollments (
+    enrollment_id INT PRIMARY KEY,
+    student_id INT,
+    course_id INT,
+    grade CHAR(2),
+    payment_status VARCHAR(20), -- 'Paid' or 'Pending'
+    FOREIGN KEY (student_id) REFERENCES Students(student_id),
+    FOREIGN KEY (course_id) REFERENCES Courses(course_id)
+);
+
+-- 2. Insert Sample Data
+INSERT INTO Students VALUES
+(1, 'Aarav Sharma', 'aarav@example.com', 2024),
+(2, 'Priya Verma', 'priya@example.com', 2024),
+(3, 'Rohan Kulkarni', 'rohan@example.com', 2025),
+(4, 'Sneha Nair', 'sneha@example.com', 2025),
+(5, 'Kabir Joshi', 'kabir@example.com', 2026);
+
+INSERT INTO Courses VALUES
+(101, 'SQL Fundamentals', 'IT', 4500.00),
+(102, 'Core Java', 'IT', 6000.00),
+(103, 'Data Structures', 'CS', 7000.00),
+(104, 'Web Development', 'IT', 5500.00);
+
+INSERT INTO Enrollments VALUES
+(1, 1, 101, 'A', 'Paid'),
+(2, 1, 102, 'B', 'Paid'),
+(3, 2, 101, 'A', 'Pending'),
+(4, 2, 104, 'A', 'Paid'),
+(5, 3, 102, 'C', 'Pending'),
+(6, 3, 103, 'B', 'Paid'),
+(7, 4, 101, 'B', 'Paid'),
+(8, 5, 104, 'A', 'Paid');
+
+-- 3. Analytical Queries
+
+-- Q1: List all students enrolled in IT courses (JOIN + WHERE)
+SELECT s.name, c.course_name, e.grade
+FROM Students s
+JOIN Enrollments e ON s.student_id = e.student_id
+JOIN Courses c ON e.course_id = c.course_id
+WHERE c.department = 'IT';
+
+-- Q2: Find all students with pending fee payments (JOIN + WHERE)
+SELECT s.name, s.email, c.course_name, c.fee
+FROM Students s
+JOIN Enrollments e ON s.student_id = e.student_id
+JOIN Courses c ON e.course_id = c.course_id
+WHERE e.payment_status = 'Pending';
+
+-- Q3: Total number of students enrolled in each course (GROUP BY)
+SELECT c.course_name, COUNT(e.student_id) AS total_students
+FROM Courses c
+LEFT JOIN Enrollments e ON c.course_id = e.course_id
+GROUP BY c.course_name;
+
+-- Q4: Courses with more than 1 enrollment (GROUP BY + HAVING)
+SELECT c.course_name, COUNT(e.student_id) AS total_students
+FROM Courses c
+JOIN Enrollments e ON c.course_id = e.course_id
+GROUP BY c.course_name
+HAVING COUNT(e.student_id) > 1;
+
+-- Q5: Total paid revenue collected per course (JOIN + WHERE + GROUP BY)
+SELECT c.course_name, SUM(c.fee) AS collected_revenue
+FROM Courses c
+JOIN Enrollments e ON c.course_id = e.course_id
+WHERE e.payment_status = 'Paid'
+GROUP BY c.course_name;
+
+-- Q6: Find courses priced above the average course fee (Subquery)
+SELECT course_name, fee
+FROM Courses
+WHERE fee > (SELECT AVG(fee) FROM Courses);
+
+-- Q7: Find students who received an 'A' in at least one course (Subquery)
+SELECT name, email
+FROM Students
+WHERE student_id IN (
+    SELECT student_id
+    FROM Enrollments
+    WHERE grade = 'A'
+);
